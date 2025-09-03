@@ -1,0 +1,148 @@
+import pygame
+import random
+import sys  # For clean exit in Spyder
+
+# Initialize Pygame
+pygame.init()
+
+# ========== COLORS ==========
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+GREEN = (0, 255, 0)
+DARK_GREEN = (0, 180, 0)
+RED = (255, 0, 0)
+YELLOW = (255, 255, 0)
+
+# ========== DISPLAY SETTINGS ==========
+WIDTH = 600
+HEIGHT = 400
+BLOCK_SIZE = 20   # Size of each block (snake and food)
+SPEED = 15        # Frames per second (snake speed)
+
+# Set up display
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("🐍 Snake Game with Screen Wrapping")
+
+# Fonts
+font = pygame.font.SysFont("calibri", 25, bold=True)
+score_font = pygame.font.SysFont("comicsans", 30, bold=True)
+
+# Clock
+clock = pygame.time.Clock()
+
+# ========== FUNCTION: Display Score ==========
+def draw_score(score):
+    text = score_font.render(f"Score: {score}", True, YELLOW)
+    screen.blit(text, [10, 10])
+
+# ========== FUNCTION: Display Message ==========
+def draw_message(msg, color):
+    text = font.render(msg, True, color)
+    screen.blit(text, [WIDTH // 6, HEIGHT // 2])
+
+# ========== FUNCTION: Draw Snake ==========
+def draw_snake(snake_list):
+    for index, block in enumerate(snake_list):
+        color = DARK_GREEN if index == len(snake_list) - 1 else GREEN  # Head is darker
+        pygame.draw.rect(screen, color, [block[0], block[1], BLOCK_SIZE, BLOCK_SIZE])
+        pygame.draw.rect(screen, BLACK, [block[0], block[1], BLOCK_SIZE, BLOCK_SIZE], 1)  # Border
+
+# ========== MAIN GAME FUNCTION ==========
+def game_loop():
+    # Initial position
+    x = WIDTH // 2
+    y = HEIGHT // 2
+    dx = 0
+    dy = 0
+
+    # Snake state
+    snake = []
+    snake_length = 1
+
+    # First food
+    food_x = round(random.randrange(0, WIDTH - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+    food_y = round(random.randrange(0, HEIGHT - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+
+    game_over = False
+    game_close = False
+
+    # ==== GAME LOOP ====
+    while not game_over:
+
+        # === GAME OVER STATE ===
+        while game_close:
+            screen.fill(WHITE)
+            draw_message("You Lost! Press P to Play Again or Q to Quit", RED)
+            draw_score(snake_length - 1)
+            pygame.display.update()
+
+            for event in pygame.event.get():
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_q:
+                        game_over = True
+                        game_close = False
+                    elif event.key == pygame.K_p:
+                        game_loop()
+                        return
+                elif event.type == pygame.QUIT:
+                    game_over = True
+                    game_close = False
+
+        # === EVENT HANDLING ===
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                game_over = True
+
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_LEFT and dx == 0:
+                    dx = -BLOCK_SIZE
+                    dy = 0
+                elif event.key == pygame.K_RIGHT and dx == 0:
+                    dx = BLOCK_SIZE
+                    dy = 0
+                elif event.key == pygame.K_UP and dy == 0:
+                    dy = -BLOCK_SIZE
+                    dx = 0
+                elif event.key == pygame.K_DOWN and dy == 0:
+                    dy = BLOCK_SIZE
+                    dx = 0
+
+        # === MOVE SNAKE ===
+        x += dx
+        y += dy
+
+        # === SCREEN WRAP AROUND ===
+        x %= WIDTH
+        y %= HEIGHT
+
+        head = [x, y]
+        snake.append(head)
+        if len(snake) > snake_length:
+            del snake[0]
+
+        # === CHECK SELF COLLISION ===
+        for block in snake[:-1]:
+            if block == head:
+                game_close = True
+
+        # === DRAW EVERYTHING ===
+        screen.fill(BLACK)
+        draw_snake(snake)
+        pygame.draw.rect(screen, RED, [food_x, food_y, BLOCK_SIZE, BLOCK_SIZE])
+        draw_score(snake_length - 1)
+        pygame.display.update()
+
+        # === FOOD COLLISION ===
+        if x == food_x and y == food_y:
+            snake_length += 1
+            food_x = round(random.randrange(0, WIDTH - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+            food_y = round(random.randrange(0, HEIGHT - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+
+        clock.tick(SPEED)
+
+    pygame.quit()
+    sys.exit()
+
+# Run game
+if __name__ == "__main__":
+    game_loop()
